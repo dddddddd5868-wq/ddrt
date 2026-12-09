@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.cache import cache
 from django.db.models import Prefetch
 from django.http import JsonResponse
-from rest_framework import filters, serializers, status, viewsets
+from rest_framework import filters, generics, mixins, serializers, status, viewsets
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
 from rest_framework.views import APIView
@@ -150,3 +150,22 @@ class DeveloperGameViewSet(viewsets.ReadOnlyModelViewSet):
 
     def list(self, request, *args, **kwargs):
         return cached_response(request, lambda: super(DeveloperGameViewSet, self).list(request, *args, **kwargs))
+
+
+class PlatformGamesView(mixins.ListModelMixin, generics.GenericAPIView):
+    serializer_class = GameSerializer
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Game.objects.none()
+
+        return Game.objects.select_related(
+            "developer"
+        ).prefetch_related(
+            Prefetch("platforms", queryset=Platform.objects.order_by("name"))
+        ).filter(
+            platforms__id=self.kwargs["platform_id"]
+        ).distinct()
+
+    def get(self, request, *args, **kwargs):
+        return self.list(request, *args, **kwargs)

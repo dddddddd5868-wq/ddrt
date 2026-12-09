@@ -13,5 +13,10 @@ router.register(
 urlpatterns = [
     path('plain/',  views.games_plain_django),
     path('hello/',  views.HelloAPIView.as_view()),
+    path(
+        'platforms/<int:platform_id>/games/',
+        views.PlatformGamesView.as_view(),
+        name='platform-games',
+    ),
     path('',        include(router.urls)),
 ]
